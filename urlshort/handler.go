@@ -23,8 +23,8 @@ func MapHandler(pathsToUrls map[string]string, fallback http.Handler) http.Handl
 }
 
 type pathUrl struct {
-	Path string `yaml:"path"`
-	URL  string `yaml:"url"`
+	Path string `yaml:"path" json:"path"`
+	URL  string `yaml:"url"  json:"url"`
 }
 
 func YAMLHandler(yml []byte, fallback http.Handler) (http.HandlerFunc, error) {
@@ -62,5 +62,24 @@ func JSONHandler(payload []byte, fallback http.Handler) (http.HandlerFunc, error
 }
 
 func SQLiteHandler(db *sql.DB, fallback http.Handler) (http.HandlerFunc, error) {
-	return nil, nil
+	return func(w http.ResponseWriter, r *http.Request) {
+		path := r.URL.Path
+
+		row := db.QueryRow(`
+			SELECT path, url FROM url_map
+			WHERE path = ?
+		`, path,
+		)
+
+		pu := pathUrl{}
+		if err := row.Scan(
+			&pu.Path,
+			&pu.URL,
+		); err != nil {
+			fallback.ServeHTTP(w, r)
+			return
+		}
+
+		http.Redirect(w, r, pu.URL, http.StatusFound)
+	}, nil
 }
