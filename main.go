@@ -1,6 +1,7 @@
 package main
 
 import (
+	"database/sql"
 	"fmt"
 	"jakegodsall/url-shortener/urlshort"
 	"net/http"
@@ -46,8 +47,14 @@ func main() {
 		panic(err)
 	}
 
+	db, err := sql.Open("sqlite3", "database.sql")
+	if err != nil {
+		panic(err)
+	}
+	sqliteHandler, err := urlshort.SQLiteHandler(db , jsonHandler)
+
 	fmt.Println("Starting the server on :8080")
-	http.ListenAndServe(":8080", jsonHandler)
+	http.ListenAndServe(":8080", sqliteHandler)
 }
 
 func defaultMux() *http.ServeMux {

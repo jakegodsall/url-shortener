@@ -1,9 +1,10 @@
 package urlshort
 
 import (
+	"database/sql"
+	"encoding/json"
 	"errors"
 	"net/http"
-	"encoding/json"
 
 	"go.yaml.in/yaml/v3"
 )
@@ -58,4 +59,8 @@ func JSONHandler(payload []byte, fallback http.Handler) (http.HandlerFunc, error
 
 	res := MapHandler(mapped, fallback)
 	return res, nil
+}
+
+func SQLiteHandler(db *sql.DB, fallback http.Handler) (http.HandlerFunc, error) {
+	return nil, nil
 }
