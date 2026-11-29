@@ -3,6 +3,7 @@ package urlshort
 import (
 	"errors"
 	"net/http"
+	"encoding/json"
 
 	"go.yaml.in/yaml/v3"
 )
@@ -31,6 +32,23 @@ func YAMLHandler(yml []byte, fallback http.Handler) (http.HandlerFunc, error) {
 	err := yaml.Unmarshal(yml, &pus)
 	if err != nil {
 		return nil, errors.New("unable to parse yaml")
+	}
+
+	mapped := make(map[string]string)
+	for _, pu := range pus {
+		mapped[pu.Path] = pu.URL
+	}
+
+	res := MapHandler(mapped, fallback)
+	return res, nil
+}
+
+func JSONHandler(payload []byte, fallback http.Handler) (http.HandlerFunc, error) {
+	pus := []pathUrl{}
+
+	err := json.Unmarshal(payload, &pus)
+	if err != nil {
+		return nil, errors.New("unable to parse json")
 	}
 
 	mapped := make(map[string]string)
