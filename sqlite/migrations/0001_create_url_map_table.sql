@@ -1,0 +1,4 @@
+CREATE TABLE IF NOT EXISTS url_map (
+    path TEXT NOT NULL,
+    url  TEXT NOT NULL
+);

@@ -3,9 +3,13 @@ package main
 import (
 	"database/sql"
 	"fmt"
+	"jakegodsall/url-shortener/sqlite"
 	"jakegodsall/url-shortener/urlshort"
 	"net/http"
+
+	_ "github.com/mattn/go-sqlite3"
 )
+
 
 func main() {
 	mux := defaultMux()
@@ -51,6 +55,8 @@ func main() {
 	if err != nil {
 		panic(err)
 	}
+
+	sqlite.MigrateSQLiteDatabase(db)
 	sqliteHandler, err := urlshort.SQLiteHandler(db , jsonHandler)
 
 	fmt.Println("Starting the server on :8080")
