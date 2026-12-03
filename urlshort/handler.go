@@ -4,8 +4,10 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 
+	"github.com/boltdb/bolt"
 	"go.yaml.in/yaml/v3"
 )
 
@@ -81,5 +83,24 @@ func SQLiteHandler(db *sql.DB, fallback http.Handler) (http.HandlerFunc, error) 
 		}
 
 		http.Redirect(w, r, pu.URL, http.StatusFound)
+	}, nil
+}
+
+func BoltDBHandler(db *bolt.DB, fallback http.Handler) (http.HandlerFunc, error) {
+	return func(w http.ResponseWriter, r *http.Request) {
+		db.View(func(tx *bolt.Tx) error {
+			bucket := tx.Bucket([]byte("urls"))
+			if bucket == nil {
+				return fmt.Errorf("bucket not found")
+			}
+
+			value := bucket.Get([]byte("url:1"))
+			if value == nil {
+				return fmt.Errorf("key not found")
+			}
+
+			fmt.Println(string(value))
+			return nil
+		})
 	}, nil
 }

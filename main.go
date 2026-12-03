@@ -3,10 +3,11 @@ package main
 import (
 	"database/sql"
 	"fmt"
-	"jakegodsall/url-shortener/sqlite"
+	"jakegodsall/url-shortener/persistence"
 	"jakegodsall/url-shortener/urlshort"
 	"net/http"
 
+	"github.com/boltdb/bolt"
 	_ "github.com/mattn/go-sqlite3"
 )
 
@@ -55,9 +56,19 @@ func main() {
 	if err != nil {
 		panic(err)
 	}
+	defer db.Close()
 
-	sqlite.MigrateSQLiteDatabase(db)
+	persistence.MigrateSQLiteDatabase(db)
 	sqliteHandler, err := urlshort.SQLiteHandler(db , jsonHandler)
+
+	bolt, err := bolt.Open("bolt.db", 0600, nil)
+	if err != nil {
+		panic(err)
+	}
+	defer bolt.Close()
+
+	persistence.MigrateBoltDatabase(bolt)
+	_, err = urlshort.BoltDBHandler(bolt, sqliteHandler)
 
 	fmt.Println("Starting the server on :8080")
 	http.ListenAndServe(":8080", sqliteHandler)

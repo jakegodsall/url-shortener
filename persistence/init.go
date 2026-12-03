@@ -1,8 +1,10 @@
-package sqlite
+package persistence
 
 import (
 	"database/sql"
 	"embed"
+
+	"github.com/boltdb/bolt"
 )
 
 //go:embed migrations
@@ -29,4 +31,17 @@ func MigrateSQLiteDatabase(db *sql.DB) error {
 	}
 
 	return nil
+}
+
+func MigrateBoltDatabase(db *bolt.DB) error {
+	err := db.Update(func(tx *bolt.Tx) error {
+		_, err := tx.CreateBucketIfNotExists([]byte("urls"))
+		if err != nil {
+			return err
+		}
+
+		return nil
+	})
+
+	return err
 }
