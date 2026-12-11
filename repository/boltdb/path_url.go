@@ -52,7 +52,29 @@ func (r *PathUrlRepository) GetAll() ([]*models.PathUrl, error) {
 }
 
 func (r *PathUrlRepository) GetByPath(path string) (*models.PathUrl, error) {
-	return nil, nil
+	var pathUrl *models.PathUrl
+
+	err := r.db.View(func(tx *bolt.Tx) error {
+		bucket := tx.Bucket([]byte("pathUrls"))
+		if bucket == nil {
+			return errors.New("bucket does not exist")
+		}
+
+		url := bucket.Get([]byte(path))
+		if url == nil {
+			return errors.New("path not found")
+		}
+
+		pathUrl = models.NewPathUrl(path, string(url))
+
+		return nil
+	})
+
+	if err != nil {
+		return nil, err
+	}
+
+	return pathUrl, nil
 }
 
 func (r *PathUrlRepository) Insert(pathUrl models.PathUrl) error {
