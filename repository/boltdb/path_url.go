@@ -1,6 +1,7 @@
 package boltdb
 
 import (
+	"errors"
 	"jakegodsall/url-shortener/models"
 
 	"github.com/boltdb/bolt"
@@ -15,7 +16,39 @@ func NewPathUrlRepository(db *bolt.DB) *PathUrlRepository {
 }
 
 func (r *PathUrlRepository) GetAll() ([]*models.PathUrl, error) {
-	return nil, nil
+	pathUrls := make([]*models.PathUrl, 0)
+
+	err := r.db.View(func(tx *bolt.Tx) error {
+		bucket := tx.Bucket([]byte("pathUrls"))
+		if bucket == nil {
+			return errors.New("bucket not found")
+		}
+
+		err := bucket.ForEach(func(k, v []byte) error {
+			if v == nil {
+				return nil
+			}
+
+			pathUrls = append(pathUrls, models.NewPathUrl(
+				string(k),
+				string(v),
+			))
+
+			return nil
+		})
+
+		if err != nil {
+			return err
+		}
+
+		return nil
+	})
+
+	if err != nil {
+		return nil, err
+	}
+
+	return pathUrls, nil
 }
 
 func (r *PathUrlRepository) GetByPath(path string) (*models.PathUrl, error) {
