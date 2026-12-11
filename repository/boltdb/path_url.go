@@ -77,6 +77,23 @@ func (r *PathUrlRepository) GetByPath(path string) (*models.PathUrl, error) {
 	return pathUrl, nil
 }
 
+func (r *PathUrlRepository) Insert(pathUrl models.PathUrl) error {
+	return r.db.Update(func(tx *bolt.Tx) error {
+		bucket := tx.Bucket([]byte("pathUrls"))
+		if bucket == nil {
+			return errors.New("bucket does not exist")
+		}
+
+		key := []byte(pathUrl.Path)
+
+		if bucket.Get(key) != nil {
+			return errors.New("path already exists")
+		}
+
+		return bucket.Put(key, []byte(pathUrl.URL))
+	})
+}
+
 func (r *PathUrlRepository) Upsert(pathUrl models.PathUrl) error {
 	return r.db.Update(func(tx *bolt.Tx) error {
 		bucket := tx.Bucket([]byte("pathUrls"))
