@@ -82,5 +82,12 @@ func (r *PathUrlRepository) Insert(pathUrl models.PathUrl) error {
 }
 
 func (r *PathUrlRepository) DeleteByPath(path string) error {
-	return nil
+	return r.db.Update(func(tx *bolt.Tx) error {
+		bucket := tx.Bucket([]byte("pathUrls"))
+		if bucket == nil {
+			return errors.New("bucket does not exist")
+		}
+
+		return bucket.Delete([]byte(path))
+	})
 }
